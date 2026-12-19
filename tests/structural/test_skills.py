@@ -23,8 +23,8 @@ def test_skill_count(skills_dir):
         d for d in skills_dir.iterdir()
         if d.is_dir() and (d / "SKILL.md").exists()
     )
-    assert len(dirs) == 3, (
-        f"Expected 3 skills, found {len(dirs)}: {[d.name for d in dirs]}"
+    assert len(dirs) == 4, (
+        f"Expected 4 skills (aleph-plugin + 3 shims), found {len(dirs)}: {[d.name for d in dirs]}"
     )
 
 
@@ -34,3 +34,28 @@ def test_skill_has_frontmatter(skill_dir):
     fm, _ = parse_frontmatter(skill_dir / "SKILL.md")
     assert fm is not None, f"{skill_dir.name}/SKILL.md has no frontmatter"
     assert "description" in fm, f"{skill_dir.name}/SKILL.md frontmatter missing 'description'"
+
+
+def test_aleph_plugin_and_shims_contract(skills_dir):
+    """aleph-plugin stays under budget, resolves all relative links, and legacy shims redirect cleanly."""
+    import re
+
+    ap = skills_dir / "aleph-plugin"
+    full = ap / "SKILL.md"
+    compact = ap / "SKILL-compact.md"
+    mcp_ref = ap / "references" / "mcp-cli.md"
+    assert full.is_file() and compact.is_file() and mcp_ref.is_file()
+    assert len(full.read_bytes()) <= 6144
+    assert len(compact.read_bytes()) <= 2048
+    for p in (full, compact):
+        txt = p.read_text(encoding="utf-8")
+        assert not re.search(r"/(?:home|Users|root)/[A-Za-z0-9._-]+/", txt)
+        for target in re.findall(r"\[[^\]]+\]\(([^)#]+)\)", txt):
+            if target.startswith(("http://", "https://", "mailto:")):
+                continue
+            assert (p.parent / target).resolve().is_file(), f"Broken link in {p.name}: {target}"
+    for shim in ("plugin", "validate", "troubleshoot"):
+        stext = (skills_dir / shim / "SKILL.md").read_text(encoding="utf-8")
+        assert len(stext.encode("utf-8")) <= 2048
+        assert "interplug:aleph-plugin" in stext
+        assert "deprecated" in stext.lower()

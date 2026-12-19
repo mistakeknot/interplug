@@ -15,6 +15,7 @@
     "claude-code"
   ],
   "skills": [
+    "./skills/aleph-plugin",
     "./skills/plugin",
     "./skills/validate",
     "./skills/troubleshoot"
