@@ -1,6 +1,6 @@
 {
   "name": "interplug",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Plugin development toolkit \u2014 lifecycle management, structure validation, and troubleshooting for Claude Code plugins",
   "author": {
     "name": "MK",
