@@ -1,12 +1,15 @@
 # interplug
 
-Plugin development toolkit for Claude Code.
+Unified plugin development and skill authoring toolkit for Claude Code, Codex, and Kimi Code.
 
 ## What this does
 
-interplug covers the full plugin lifecycle: scaffolding a new plugin, validating its structure, and troubleshooting when things don't work. Three focused skills instead of one monolithic guide.
+interplug brings the full plugin lifecycle and individual skill authoring together under two canonical skills:
 
-The `create` skill walks through planning, directory creation, component wiring (skills, hooks, agents, commands, MCP servers), and release preparation. The `validate` skill checks everything a plugin needs to load correctly: `plugin.json` schema, path references, hook permissions, skill structure. The `troubleshoot` skill is a diagnostic guide for the three most common failure modes: plugin not loading, skill not triggering, hooks not firing.
+- **`aleph-plugin`** — Plugin lifecycle (`create`), structural and portability checks (`validate`), failure diagnostics (`troubleshoot`), marketplace release guardrails, and on-demand MCP server inspection (`mcp-cli`).
+- **`aleph-skill`** — Unified skill and slash-command authoring (`create`/`update`), TDD-adapted pressure testing, the Planted-Inversion Test Rule for guardrail tests, quality auditing (`audit`), and optional Intermesh manifest validation.
+
+Thin deprecated compatibility shims (`plugin` / `create-plugin`, `validate`, `troubleshoot`) remain registered for existing callers and redirect to `interplug:aleph-plugin`.
 
 ## Installation
 
@@ -24,22 +27,16 @@ Then install the plugin:
 
 ## Usage
 
-Create a new plugin:
+Create, validate, troubleshoot, or publish a plugin (or probe MCP servers):
 
 ```
-/interplug:create-plugin
+/interplug:aleph-plugin
 ```
 
-Validate plugin structure:
+Author, pressure-test, or audit an individual skill or slash command:
 
 ```
-/interplug:validate
-```
-
-Debug a broken plugin:
-
-```
-/interplug:troubleshoot
+/interplug:aleph-skill
 ```
 
 Or ask naturally:
@@ -48,30 +45,40 @@ Or ask naturally:
 "create a plugin for code formatting"
 "why isn't my plugin loading?"
 "check if my plugin.json is correct"
+"create a skill for database migration safety"
+"audit the frontmatter and guardrail tests on my skill"
 ```
 
 ## Architecture
 
 ```
 skills/
-  create/
-    SKILL.md                Full lifecycle creation workflow
+  aleph-plugin/
+    SKILL.md                                 Unified plugin lifecycle, validation, troubleshooting & mcp-cli
+    SKILL-compact.md                         Compact reference (<= 2 KB)
+    .skill-compact-manifest.json             SHA-256 freshness manifest for compact parity
     references/
-      plugin-structure.md   Plugin manifest and directory conventions
-      common-patterns.md    Hooks, MCP servers, skill patterns
-      polyglot-hooks.md     Writing hooks in Python, Node, Go, etc.
-      troubleshooting.md    Common failure modes and fixes
-  validate/
-    SKILL.md                Structural validation checks
-  troubleshoot/
-    SKILL.md                Diagnostic guide for common failures
+      marketplace-release-guardrails.md      Authenticated checks, UTF-8 JSON, GH006, staged rollout, rollback
+      mcp-cli.md                             On-demand MCP server discovery and invocation
+  aleph-skill/
+    SKILL.md                                 Unified skill authoring, TDD pressure testing & quality audit
+    SKILL-compact.md                         Compact reference (<= 2 KB)
+    .skill-compact-manifest.json             SHA-256 freshness manifest for compact parity
+    references/
+      audit-checklist.md                     Structure, invocation, content, anti-patterns, instruction writing
+      official-spec.md                       Claude Code skill specification
+      skill-structure.md                     Progressive disclosure layout patterns
+      recommended-structure.md               Recommended skill anatomy
+      testing-skills-with-subagents.md       RED-GREEN-REFACTOR pressure testing with subagents
+      be-clear-and-direct.md                 Clear instruction-writing patterns
+      executable-code.md                     Deterministic scripts and error-handling guidance
+      persuasion-principles.md               Compliance pressure design principles
+  plugin/                                    Deprecated shim -> interplug:aleph-plugin (+ legacy references)
+  validate/                                  Deprecated shim -> interplug:aleph-plugin
+  troubleshoot/                              Deprecated shim -> interplug:aleph-plugin
 ```
-
-## Companion plugins
-
-- **[interskill](https://github.com/mistakeknot/interskill)** — skill authoring toolkit (for creating skills within plugins)
-- **[interdev](https://github.com/mistakeknot/interdev)** — Claude Code reference docs and MCP CLI interaction
 
 ## Ecosystem
 
-interplug was extracted from [interdev](https://github.com/mistakeknot/interdev)'s `developing-claude-code-plugins` skill. The original monolithic skill covered plugins, skills, and Claude Code reference — now each concern has its own plugin.
+- Consolidates plugin lifecycle tooling (`interplug:aleph-plugin`) and skill authoring/auditing (`interplug:aleph-skill`, absorbed from [interskill](https://github.com/mistakeknot/interskill)) into one unified authoring toolkit.
+- **[interdev](https://github.com/mistakeknot/interdev)** — companion Claude Code reference documentation.

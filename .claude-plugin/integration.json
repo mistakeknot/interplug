@@ -1,9 +1,7 @@
 {
   "name": "interplug",
   "companions": {
-    "recommended": [
-      "interskill"
-    ],
+    "recommended": [],
     "optional": []
   }
 }

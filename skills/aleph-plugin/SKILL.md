@@ -7,7 +7,7 @@ description: Unified plugin development lifecycle — scaffold, validate, troubl
 
 Create, validate, debug, and publish Claude Code / Codex / Kimi plugins across the Sylveste ecosystem, and probe MCP servers on demand via `mcp` CLI.
 
-> **Skill authoring boundary:** For authoring or auditing individual skills/commands, use **`interskill:aleph-skill`**.
+> **Skill authoring boundary:** For authoring or auditing individual skills/commands, use **`interplug:aleph-skill`**.
 
 ## Mode Selection
 
