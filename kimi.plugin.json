@@ -1,10 +1,12 @@
 {
   "name": "interplug",
   "version": "0.1.5",
-  "description": "Plugin development toolkit — lifecycle management, structure validation, and troubleshooting for Claude Code plugins",
+  "description": "Plugin and skill authoring toolkit — plugin lifecycle (create, validate, troubleshoot, publish, mcp-cli) and skill authoring, TDD pressure testing, and quality auditing for Claude Code plugins",
   "license": "MIT",
   "keywords": [
     "plugin-development",
+    "skill-authoring",
+    "skill-audit",
     "validation",
     "troubleshooting",
     "claude-code"
@@ -12,7 +14,7 @@
   "author": "MK",
   "interface": {
     "displayName": "interplug",
-    "shortDescription": "Plugin development toolkit — lifecycle management, structure validation, and troubleshooting for Claude Code plugins"
+    "shortDescription": "Plugin and skill authoring toolkit — plugin lifecycle, validation, troubleshooting, mcp-cli, and skill authoring/audit"
   },
   "skills": "./skills/"
 }
