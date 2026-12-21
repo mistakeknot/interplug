@@ -240,7 +240,63 @@ def _assert_marketplace_guardrails(
     ), f"{label} must require binary/manifest version agreement"
 
     # 5. Reversible backup (<60s rollback), --scoped, prior cache retention & MCP override SHA-256
-    assert "--scoped" in text, f"{label} must require --scoped publishing during cutovers"
+    scoped_cmd_matches = list(
+        re.finditer(r"\bic\s+publish\s+<[^>]+>\s+--scoped\b", plain)
+    )
+    assert scoped_cmd_matches, (
+        f"{label} must require 'ic publish <version> --scoped' during cutovers"
+    )
+    for match in scoped_cmd_matches:
+        _assert_no_preceding_negation(
+            plain, match.start(), label=label, target="ic publish --scoped"
+        )
+        assert not re.search(
+            r"\bunscoped\b",
+            _clause_before(plain, match.start(), window=48),
+            re.IGNORECASE,
+        ), f"{label} qualifies scoped ic publish as unscoped"
+    bare_ic_publish = re.search(
+        r"\bic\s+publish\s+<[^>]+>(?!\s+--scoped\b)", plain
+    )
+    assert bare_ic_publish is None, (
+        f"{label} invokes versioned 'ic publish' without --scoped: {bare_ic_publish.group(0)!r}"
+    )
+    scoped_matches = list(re.finditer(r"--scoped\b", plain))
+    assert scoped_matches, f"{label} must require --scoped publishing during cutovers"
+    for match in scoped_matches:
+        _assert_no_preceding_negation(plain, match.start(), label=label, target="--scoped")
+        assert not re.search(
+            r"\boptional(?:ly)?\b",
+            _clause_before(plain, match.start(), window=48),
+            re.IGNORECASE,
+        ), f"{label} marks --scoped optional"
+    assert re.search(
+        r"\bnever\s+unscoped\s+ic\s+publish\b", plain, re.IGNORECASE
+    ), f"{label} must explicitly prohibit unscoped 'ic publish' with 'never'"
+    for match in re.finditer(r"\bunscoped\s+ic\s+publish\b", plain, re.IGNORECASE):
+        _assert_preceding_negation(
+            plain, match.start(), label=label, target="unscoped ic publish"
+        )
+    assert re.search(
+        r"\bnever\s+unscoped\s+ic\s+publish\b[^()\n;]{0,80}\bbare\s+scripts/bump-version\.sh\b",
+        plain,
+        re.IGNORECASE,
+    ), f"{label} must explicitly prohibit bare scripts/bump-version.sh under the 'never' cutover rule"
+    if is_reference:
+        assert re.search(
+            r"\bnever\s+unscoped\s+ic\s+publish\b[^()\n;]{0,120}\bic\s+publish\s+clean\b",
+            plain,
+            re.IGNORECASE,
+        ), f"{label} must explicitly prohibit 'ic publish clean' under the 'never' cutover rule"
+    for match in re.finditer(
+        r"\bprune\w*\s+prior\s+(?:cached?\s+(?:versions?|dirs?|directories)|caches?)\b",
+        plain,
+        re.IGNORECASE,
+    ):
+        clause = _clause_before(plain, match.start(), window=48)
+        assert re.search(r"\bwhich\b", clause, re.IGNORECASE) or NEGATION_RE.search(clause), (
+            f"{label} prescribes pruning prior caches in clause: {clause!r}"
+        )
     assert "(or `scripts/bump-version.sh`)" not in text, (
         f"{label} must not list bare scripts/bump-version.sh as equivalent to --scoped"
     )
@@ -634,6 +690,16 @@ def test_skill_has_frontmatter(skill_dir):
     assert "description" in fm, f"{skill_dir.name}/SKILL.md frontmatter missing 'description'"
 
 
+def _assert_aleph_plugin_docs_hygiene_and_links(ap_dir: Path) -> None:
+    """Assert every markdown doc under skills/aleph-plugin passes hygiene and link/anchor checks."""
+    md_files = sorted(ap_dir.rglob("*.md"))
+    assert md_files, f"No markdown files found under {ap_dir}"
+    for p in md_files:
+        txt = p.read_text(encoding="utf-8")
+        _assert_public_hygiene(txt, label=str(p.relative_to(ap_dir)))
+        _assert_markdown_links_resolve(p, txt)
+
+
 def test_aleph_plugin_and_shims_contract(skills_dir):
     """aleph-plugin stays under budget, resolves all relative links, passes hygiene, and shims redirect cleanly."""
     ap = skills_dir / "aleph-plugin"
@@ -646,10 +712,7 @@ def test_aleph_plugin_and_shims_contract(skills_dir):
     assert len(full.read_bytes()) <= 6144
     assert len(compact.read_bytes()) <= 2048
 
-    for p in (full, compact, guardrails_ref):
-        txt = p.read_text(encoding="utf-8")
-        _assert_public_hygiene(txt, label=p.name)
-        _assert_markdown_links_resolve(p, txt)
+    _assert_aleph_plugin_docs_hygiene_and_links(ap)
 
     for p in (full, compact):
         txt = p.read_text(encoding="utf-8")
@@ -785,11 +848,55 @@ def test_marketplace_guardrails_planted_inversion_controls(
                 flags=re.IGNORECASE,
             ),
         ),
+        (
+            "drop --scoped from ic publish command",
+            re.sub(r"(ic publish <[^>]+>) --scoped", r"\1", base_text),
+        ),
+        (
+            "invert never unscoped to always unscoped",
+            re.sub(r"\bnever unscoped\b", "always unscoped", base_text, flags=re.IGNORECASE),
+        ),
     ]
+
+    if doc_relpath == "SKILL.md":
+        inversions.append(
+            (
+                "invert SKILL.md to unscoped ic publish and never --scoped",
+                base_text.replace(
+                    "with `ic publish <exact-version> --scoped` (never unscoped `ic publish`",
+                    "with unscoped `ic publish <exact-version>` (never `--scoped`",
+                    1,
+                ),
+            )
+        )
+
+    if doc_relpath == "SKILL-compact.md":
+        inversions.append(
+            (
+                "invert Require --scoped to Omit --scoped",
+                base_text.replace("Require `--scoped`", "Omit `--scoped`", 1),
+            )
+        )
 
     if is_reference:
         inversions.extend(
             [
+                (
+                    "invert guardrails heading to Avoid --scoped and prune prior caches",
+                    base_text.replace(
+                        "Use `--scoped` and keep prior cache directories intact",
+                        "Avoid `--scoped`; prune prior cache directories",
+                        1,
+                    ),
+                ),
+                (
+                    "prescribe pruning prior caches while keeping Use --scoped",
+                    base_text.replace(
+                        "Use `--scoped` and keep prior cache directories intact",
+                        "Use `--scoped`; prune prior cache directories",
+                        1,
+                    ),
+                ),
                 (
                     "negate poll check-runs",
                     re.sub(
@@ -829,6 +936,44 @@ def test_marketplace_guardrails_planted_inversion_controls(
             )
 
 
+def test_aleph_plugin_mcp_cli_hygiene_and_link_planted_inversions(skills_dir, tmp_path):
+    """Planted broken links or hygiene violations in references/mcp-cli.md MUST FAIL."""
+    def clone_ap(case_name: str) -> Path:
+        dest = tmp_path / case_name / "skills"
+        shutil.copytree(skills_dir, dest)
+        return dest / "aleph-plugin"
+
+    baseline_ap = clone_ap("baseline")
+    _assert_aleph_plugin_docs_hygiene_and_links(baseline_ap)
+
+    ap = clone_ap("broken-link")
+    mcp = ap / "references" / "mcp-cli.md"
+    mcp.write_text(
+        mcp.read_text(encoding="utf-8") + "\nSee [missing](nonexistent-mcp-guide.md).\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(AssertionError, match="Broken link"):
+        _assert_aleph_plugin_docs_hygiene_and_links(ap)
+
+    ap = clone_ap("hardcoded-home-path")
+    mcp = ap / "references" / "mcp-cli.md"
+    mcp.write_text(
+        mcp.read_text(encoding="utf-8") + "\nExample: " + "/" + "home/alice/project\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(AssertionError, match="public hygiene"):
+        _assert_aleph_plugin_docs_hygiene_and_links(ap)
+
+    ap = clone_ap("hardcoded-loopback-url")
+    mcp = ap / "references" / "mcp-cli.md"
+    mcp.write_text(
+        mcp.read_text(encoding="utf-8") + "\nExample: http://" + "localhost:3001/sse\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(AssertionError, match="public hygiene"):
+        _assert_aleph_plugin_docs_hygiene_and_links(ap)
+
+
 def test_aleph_skill_contract(skills_dir):
     """aleph-skill is self-contained, stays under budget, passes strict hygiene, and resolves all links."""
     ask = skills_dir / "aleph-skill"
@@ -852,6 +997,14 @@ def test_aleph_skill_contract(skills_dir):
             f"Legacy '../skill/' cross-link remains in {p.relative_to(ask)}"
         )
         _assert_markdown_links_resolve(p, txt)
+
+    tdd_ref = (refs_dir / "testing-skills-with-subagents.md").read_text(encoding="utf-8")
+    assert "clavain:test-driven-development" not in tdd_ref, (
+        "Stale clavain:test-driven-development reference in testing-skills-with-subagents.md"
+    )
+    assert "clavain:aleph-tdd" in tdd_ref, (
+        "testing-skills-with-subagents.md must point to canonical clavain:aleph-tdd"
+    )
 
 
 def test_github_heading_slugs_collisions_and_bare_hashes():

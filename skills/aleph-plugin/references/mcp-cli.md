@@ -177,7 +177,7 @@ If using a server frequently during a session:
 
 ```bash
 # Create alias
-mcp alias add fs npx -y @modelcontextprotocol/server-filesystem /home/user
+mcp alias add fs npx -y @modelcontextprotocol/server-filesystem /path/to/allow
 
 # Use alias
 mcp tools fs
@@ -225,9 +225,9 @@ mcp tools https://example.com/mcp
 
 ### SSE (Server-Sent Events)
 ```bash
-mcp tools http://localhost:3001/sse
+mcp tools https://example.com/sse
 # Or explicitly:
-mcp tools --transport sse http://localhost:3001
+mcp tools --transport sse https://example.com/mcp
 ```
 
 ## Common MCP Servers
@@ -301,7 +301,7 @@ For safety, limit what tools are accessible:
 ```bash
 # Only allow read operations
 mcp guard --allow 'tools:read_*,list_*' --deny 'tools:write_*,delete_*' \
-  npx -y @modelcontextprotocol/server-filesystem /home
+  npx -y @modelcontextprotocol/server-filesystem /path/to/allow
 ```
 
 ## Debugging
@@ -337,22 +337,22 @@ Use `--format pretty` for detailed JSON output to debug parameter issues.
 
 ```bash
 # 1. Discover what's available
-mcp tools npx -y @modelcontextprotocol/server-filesystem /home/user/project
+mcp tools npx -y @modelcontextprotocol/server-filesystem /path/to/project
 
 # 2. Check for resources
-mcp resources npx -y @modelcontextprotocol/server-filesystem /home/user/project
+mcp resources npx -y @modelcontextprotocol/server-filesystem /path/to/project
 
 # 3. Create alias for convenience
-mcp alias add proj npx -y @modelcontextprotocol/server-filesystem /home/user/project
+mcp alias add proj npx -y @modelcontextprotocol/server-filesystem /path/to/project
 
 # 4. Explore directory structure
-mcp call directory_tree --params '{"path": "/home/user/project"}' proj
+mcp call directory_tree --params '{"path": "/path/to/project"}' proj
 
 # 5. Read specific files
-mcp call read_file --params '{"path": "/home/user/project/README.md"}' proj
+mcp call read_file --params '{"path": "/path/to/project/README.md"}' proj
 
 # 6. Search for patterns
-mcp call search_files --params '{"path": "/home/user/project", "pattern": "**/*.ts"}' proj
+mcp call search_files --params '{"path": "/path/to/project", "pattern": "**/*.ts"}' proj
 
 # 7. Clean up alias
 mcp alias remove proj
